@@ -1,0 +1,16 @@
+{
+  "name": "هزاتي - تدوين وحفظ الألحان القبطية",
+  "short_name": "هزاتي",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6efe2",
+  "theme_color": "#4a3525",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234a3525'/%3E%3Ctext x='96' y='122' font-size='78' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23f6efe2'%3Eهزاتي%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
