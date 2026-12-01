@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4a3525" />
+  <link rel="manifest" href="manifest.json" />
+  <title>هزاتي - تدوين وحفظ الألحان القبطية</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style id="dynamicFontStyle"></style>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@400;700&display=swap');
+
+    @font-face {
+      font-family: 'Athanasius';
+      src: local('Athanasius'), local('Athanasius Plain'), url('Athanasuis-Plain.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    :root {
+      --bg-outer: #ebe3d5;
+      --bg-app: #f6efe2;
+      --bg-card: #fcf8f0;
+      --bg-pill: #ede2cf;
+      --bg-pill-active: #e2d1b5;
+      --ink-dark: #231912;
+      --ink-brown: #4a3525;
+      --ink-muted: #7d6754;
+      --gold: #a67c46;
+      --gold-light: #d4b88c;
+      --navy-btn: #1e2d3d;
+      --border: #dfd2bc;
+      --coptic-font: 'Athanasius', monospace;
+      --arabic-hymn-font: 'Amiri', 'Cairo', serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg-outer);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 920px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 40px rgba(35, 25, 18, 0.14);
+      border-inline: 1px solid var(--border);
+      position: relative;
+    }
+
+    /* Admin Live Announcement Banner */
+    .announcement-bar {
+      background: linear-gradient(90deg, #4a3525, #7c4d25);
+      color: #fcf8f0;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .announcement-bar.visible { display: flex; }
+
+    .top-header {
+      padding: 12px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-app);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--ink-dark);
+      letter-spacing: -0.3px;
+    }
+    .app-tag {
+      font-size: 0.72rem;
+      background: var(--bg-pill);
+      border: 1px solid var(--gold-light);
+      color: var(--ink-brown);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cam-top-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-dark);
+      font-family: inherit;
+      padding: 2px 6px;
+    }
+    .cam-badge {
+      background: var(--navy-btn);
+      color: #fff;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cam-top-btn span {
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--ink-brown);
+    }
+
+    .profile-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.15s;
+      position: relative;
+    }
+    .profile-icon-btn:hover {
+      background: var(--bg-pill);
+      border-color: var(--gold);
+    }
+    .sync-dot {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #9ca3af;
+      border: 2px solid var(--bg-app);
+    }
+    .sync-dot.online { background: #10b981; }
+
+    /* Shared Hymn Banner */
+    .shared-banner {
+      background: #fef3c7;
+      border-bottom: 1.5px solid #f59e0b;
+      padding: 10px 16px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .shared-banner.visible { display: flex; }
+
+    /* Dedication Banner */
+    .dedication-strip {
+      margin: 10px 16px 4px;
+      padding: 8px 14px;
+      background: linear-gradient(135deg, #fcf8f0 0%, #f1e6d2 100%);
+      border: 1px solid var(--gold-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dedication-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-brown);
+      line-height: 1.45;
+    }
+    .dedication-cross {
+      width: 26px;
+      height: 26px;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+    .install-pwa-btn {
+      background: var(--navy-btn);
+      border: none;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+
+    .view-section {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 8px 16px 16px;
+      gap: 12px;
+    }
+    .view-section.active { display: flex; }
+
+    .hymn-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hymn-name-input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+    .hymn-name-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    /* Canvas Card */
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 4px rgba(74, 53, 37, 0.04);
+    }
+
+    .lines-area {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .hymn-line {
+      border-radius: 12px;
+      padding: 8px 10px;
+      border: 1.5px solid transparent;
+      transition: 0.15s;
+    }
+    .hymn-line.active {
+      border-color: var(--gold-light);
+      background: rgba(237, 226, 207, 0.28);
+    }
+    .line-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .line-header button {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-family: inherit;
+      font-size: 0.7rem;
+      color: var(--ink-brown);
+      cursor: pointer;
+    }
+
+    .tokens-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-height: 48px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .tokens-flow.dir-ltr { direction: ltr; }
+    .tokens-flow.dir-rtl { direction: rtl; }
+
+    .tok {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tok:hover {
+      background: #fee2e2;
+      outline: 1px solid #ef4444;
+    }
+    .tok.coptic {
+      font-family: var(--coptic-font);
+      font-size: 1.75rem;
+      color: var(--ink-dark);
+      direction: ltr;
+      line-height: 1.1;
+    }
+    .tok.arabic {
+      font-family: var(--arabic-hymn-font);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      direction: rtl;
+      line-height: 1.2;
+    }
+    .tok.sep {
+      font-family: monospace;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .tok.repeat-close {
+      font-family: 'Cairo', monospace;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--ink-dark);
+      direction: ltr;
+      align-items: flex-start;
+    }
+    .tok.repeat-close sup {
+      font-size: 0.75rem;
+      color: var(--gold);
+      border-top: 1.5px solid var(--gold);
+      margin-left: 1px;
+      margin-top: -3px;
+      padding: 0 2px;
+    }
+    .tok.hazza svg {
+      width: 24px;
+      height: 34px;
+      stroke: var(--ink-brown);
+      fill: none;
+    }
+    .tok.hazza.wide svg { width: 36px; }
+
+    .caret {
+      width: 2px;
+      height: 28px;
+      background: var(--gold);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .canvas-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-save-hymn {
+      background: #ffffff;
+      border: 1.5px solid var(--ink-brown);
+      color: var(--ink-dark);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-save-hymn:hover { background: var(--bg-pill); }
+
+    .btn-export-pdf {
+      background: var(--navy-btn);
+      border: none;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Middle Tool Strip */
+    .tool-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-tool {
+      background: transparent;
+      border: none;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--ink-brown);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-tool:hover, .icon-tool.active {
+      background: var(--bg-pill);
+      color: var(--ink-dark);
+    }
+
+    .hymn-dropdown-btn {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Syllable Box */
+    .syllable-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .syllable-top {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-pill);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink-brown);
+    }
+    .mode-switch button.active {
+      background: var(--ink-brown);
+      color: #fff;
+    }
+
+    .syllable-input {
+      flex: 1;
+      min-width: 140px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+    .syllable-input.coptic-mode {
+      font-family: var(--coptic-font);
+      font-size: 1.35rem;
+      direction: ltr;
+    }
+    .syllable-input.arabic-mode {
+      font-family: var(--arabic-hymn-font);
+      font-size: 1.15rem;
+      direction: rtl;
+    }
+    .add-syl-btn {
+      background: var(--ink-brown);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-sep-bar {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .mini-sep-bar button {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-family: 'Cairo', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink-dark);
+    }
+
+    .keyboard-drawer {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    .keyboard-drawer.ltr { direction: ltr; }
+    .keyboard-drawer.rtl { direction: rtl; }
+    .kb-key {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 0;
+      text-align: center;
+      cursor: pointer;
+      font-size: 1.15rem;
+      color: var(--ink-dark);
+    }
+    .kb-key.coptic-k { font-family: var(--coptic-font); }
+    .kb-key.arabic-k { font-family: var(--arabic-hymn-font); }
+    .kb-key:hover { background: var(--bg-pill); }
+
+    /* Hazzat Carousel */
+    .hazzat-carousel-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .scroll-arrow {
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 28px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--ink-brown);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .hazzat-cards-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px;
+      scrollbar-width: thin;
+      flex: 1;
+    }
+    .hazza-card {
+      min-width: 76px;
+      height: 78px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .hazza-card:hover {
+      background: var(--bg-pill);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .hazza-card svg {
+      width: 34px;
+      height: 34px;
+      stroke: var(--ink-brown);
+      fill: none;
+    }
+    .hazza-card span {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--ink-dark);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .playback-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 4px 0;
+    }
+    .play-skip {
+      background: transparent;
+      border: none;
+      color: var(--ink-brown);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .play-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--ink-brown);
+      color: #fff;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(74, 53, 37, 0.25);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: var(--bg-app);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      position: sticky;
+      bottom: 0;
+      z-index: 40;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-radius: 14px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink-brown);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .nav-tab.active {
+      background: var(--bg-pill-active);
+      color: var(--ink-dark);
+    }
+
+    /* Profile & Admin Cards */
+    .profile-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .profile-header-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .avatar-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--ink-brown);
+      color: var(--bg-app);
+      font-size: 1.4rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
+
+    .styled-input, .styled-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+    .styled-textarea { min-height: 75px; resize: vertical; }
+
+    .social-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .social-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-pill);
+      border: 1px solid var(--gold-light);
+      color: var(--ink-dark);
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: 0.15s;
+    }
+    .social-link-pill:hover {
+      background: var(--ink-brown);
+      color: #fff;
+    }
+
+    .admin-link-row {
+      display: grid;
+      grid-template-columns: 1fr 2fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .saved-hymn-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .saved-hymn-info strong {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--ink-dark);
+    }
+    .saved-hymn-info small {
+      color: var(--ink-muted);
+      font-size: 0.75rem;
+    }
+    .saved-hymn-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .saved-hymn-actions button {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy-btn);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+
+    @media print {
+      body { background: #fff; }
+      .app-shell { box-shadow: none; border: none; max-width: 100%; }
+      .top-actions, .canvas-footer, .tool-strip, .syllable-box, .hazzat-carousel-wrap, .playback-bar, .bottom-nav, .line-header, .shared-banner, .install-pwa-btn, .announcement-bar {
+        display: none !important;
+      }
+      .canvas-card { border: none; box-shadow: none; padding: 0; }
+      .hymn-line.active { border-color: transparent; background: transparent; }
+      .caret { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast" id="toastMsg"></div>
+
+<div class="app-shell">
+  <!-- Live Admin Announcement Bar -->
+  <div class="announcement-bar" id="liveAnnouncementBar">
+    <span>📢</span>
+    <span id="liveAnnouncementText"></span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="top-header">
+    <div class="brand-block">
+      <h1 class="app-title">هزاتي</h1>
+      <span class="app-tag">تدوين الهزات القبطية</span>
+    </div>
+    <div class="top-actions">
+      <button class="cam-top-btn" onclick="switchTab('camera')">
+        <div class="cam-badge">📷 +</div>
+        <span>قراءة ورقة</span>
+      </button>
+      <button class="profile-icon-btn" onclick="switchTab('library')" title="البروفايل والمزامنة السحابية">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+        <span class="sync-dot" id="cloudStatusDot"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Shared Hymn Banner -->
+  <div class="shared-banner" id="sharedBanner">
+    <div>
+      <strong style="font-size:0.88rem">🔗 لحن مشارك من: <span id="sharedAuthorLabel">مستخدم</span></strong>
+    </div>
+    <button class="btn-export-pdf" onclick="cloneSharedHymnToMyLibrary()">📥 نسخ اللحن لمكتبتي</button>
+  </div>
+
+  <!-- Dedication Strip -->
+  <div class="dedication-strip">
+    <div class="dedication-text">
+      <svg class="dedication-cross" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M24 4 L29 14 L40 12 L34 22 L44 28 L32 30 L34 42 L24 35 L14 42 L16 30 L4 28 L14 22 L8 12 L19 14 Z"/>
+        <circle cx="24" cy="24" r="5"/>
+      </svg>
+      <span>إهداء من <strong>الشماس والباحث بولا المختار</strong> إلى <strong>مدرسة داود النبي</strong> و<strong>خورس مار جرجس الجيوشي</strong></span>
+    </div>
+    <button class="install-pwa-btn" id="installPwaBtn" onclick="triggerPwaInstall()">📲 تثبيت التطبيق</button>
+  </div>
+
+  <!-- TAB 1: EDITOR -->
+  <section class="view-section active" id="view-editor">
+    <div class="hymn-meta-bar">
+      <input type="text" class="hymn-name-input" id="currentHymnTitle" value="لحن الليلويا التوزيع - كيهك" placeholder="اكتب اسم اللحن هنا..." />
+      <button class="hymn-dropdown-btn" onclick="createNewHymn()">+ لحن جديد</button>
+    </div>
+
+    <div class="canvas-card">
+      <div class="lines-area" id="linesContainer"></div>
+
+      <div class="canvas-footer">
+        <div style="display:flex; gap:6px; flex-wrap:wrap">
+          <button class="btn-export-pdf" onclick="window.print()">📄 تصدير PDF</button>
+          <button class="btn-save-hymn" onclick="shareCurrentHymnLink()">🔗 مشاركة برابط</button>
+        </div>
+        <button class="btn-save-hymn" style="background:var(--bg-pill)" onclick="saveAndSyncCurrentHymn()">☁️ حفظ ومزامنة اللحن</button>
+      </div>
+    </div>
+
+    <div class="tool-strip">
+      <div class="pill-group">
+        <button class="icon-tool active" id="toggleKbBtn" onclick="toggleKeyboardDrawer()">✒️ الحروف</button>
+        <button class="icon-tool" onclick="addLine('ltr')">+ سطر قبطي</button>
+        <button class="icon-tool" onclick="addLine('rtl')">+ سطر معرّب</button>
+        <button class="icon-tool" onclick="undoAction()">↩️</button>
+        <button class="icon-tool" onclick="redoAction()">↪️</button>
+      </div>
+
+      <button class="hymn-dropdown-btn" onclick="switchTab('library')">
+        ⌄ قائمة الألحان (<span id="savedCountBadge">0</span>)
+      </button>
+    </div>
+
+    <div class="syllable-box" id="syllableDrawer">
+      <div class="syllable-top">
+        <div class="mode-switch">
+          <button class="active" id="btnModeCoptic" onclick="setInputMode('coptic')">قبطي</button>
+          <button id="btnModeArabic" onclick="setInputMode('arabic')">معرّب</button>
+        </div>
+        <input type="text" class="syllable-input coptic-mode" id="syllableInput" placeholder="Ally / lou / ia" onkeydown="if(event.key==='Enter') addSyllable()" />
+        <button class="add-syl-btn" onclick="addSyllable()">إضافة</button>
+      </div>
+
+      <div class="mini-sep-bar">
+        <button onclick="addToken({kind:'sep', value:'.'})">. نقطة</button>
+        <button onclick="addToken({kind:'sep', value:'-'})">- شرطة</button>
+        <button onclick="addToken({kind:'sep', value:'('})">( فتح قوس</button>
+        <button onclick="addToken({kind:'repeat_close', count:'2'})">)² قفل بتكرار 2</button>
+        <button onclick="addCustomRepeat()">)ⁿ قفل برقم</button>
+        <button onclick="backspaceLastToken()" style="color:#b91c1c">⌫ مسح</button>
+      </div>
+
+      <div class="keyboard-drawer ltr" id="keyboardDrawer"></div>
+    </div>
+
+    <div class="hazzat-carousel-wrap">
+      <button class="scroll-arrow" onclick="scrollHazzat(180)">‹</button>
+      <div class="hazzat-cards-row" id="hazzatCarousel"></div>
+      <button class="scroll-arrow" onclick="scrollHazzat(-180)">›</button>
+    </div>
+
+    <div class="playback-bar">
+      <button class="play-skip" onclick="stepFocus(-1)">⏮</button>
+      <button class="play-circle" id="playBtn" onclick="togglePracticePlay()">▶</button>
+      <button class="play-skip" onclick="stepFocus(1)">⏭</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: PROFILE & CLOUD LIBRARY -->
+  <section class="view-section" id="view-library">
+    <div class="profile-card">
+      <div class="profile-header-row">
+        <div class="avatar-circle" id="profileAvatar">ب</div>
+        <div style="flex:1">
+          <strong style="font-size:1.05rem; display:block" id="profileDisplayName">بولا المختار</strong>
+          <small style="color:var(--ink-muted)" id="profileDisplayRole">مدرسة داود النبي وخورس مار جرجس الجيوشي</small>
+        </div>
+        <button class="btn-export-pdf" onclick="syncLibraryWithCloud()">🔄 مزامنة</button>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label style="font-size:0.75rem; font-weight:700">الاسم:</label>
+          <input type="text" class="styled-input" id="profNameInput" placeholder="الاسم" oninput="updateProfile()" />
+        </div>
+        <div>
+          <label style="font-size:0.75rem; font-weight:700">المدرسة / الخورس:</label>
+          <input type="text" class="styled-input" id="profChurchInput" placeholder="خورس مار جرجس الجيوشي" oninput="updateProfile()" />
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:0.75rem; font-weight:700">🔑 كود البروفايل للمزامنة بين الأجهزة (Sync Code):</label>
+        <div style="display:flex; gap:6px; margin-top:4px">
+          <input type="text" class="styled-input" id="syncCodeInput" placeholder="مثال: pola-elmukhtar" style="direction:ltr" oninput="updateProfile()" />
+          <button class="hymn-dropdown-btn" onclick="syncLibraryWithCloud()">جلب ألحاني</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:8px">
+        <button class="hymn-dropdown-btn" onclick="exportAllLibrary()">💾 تصدير ملف احتياطي</button>
+        <button class="hymn-dropdown-btn" onclick="document.getElementById('importLibFile').click()">📂 استيراد ملف</button>
+        <input type="file" id="importLibFile" accept=".json" style="display:none" onchange="importAllLibrary(event)" />
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <strong style="font-size:0.95rem">ألحاني المحفوظة</strong>
+      <button class="add-syl-btn" onclick="createNewHymn()">+ تدوين لحن جديد</button>
+    </div>
+
+    <div id="savedHymnsList" style="display:flex; flex-direction:column; gap:8px"></div>
+  </section>
+
+  <!-- TAB 3: CAMERA / FREE LOCAL OCR (NO API) -->
+  <section class="view-section" id="view-camera">
+    <div class="profile-card">
+      <strong style="font-size:1rem">📷 استخراج الهزات من الورق (مجاني 100% بدون API)</strong>
+      <p style="margin:0; font-size:0.83rem; color:var(--ink-muted)">
+        يعمل محلياً داخل جهازك باستخدام محرك <b>Tesseract.js</b> وتحليل الأشكال الهندسية لاستخراج المقاطع والهزات بدون اشتراكات.
+      </p>
+
+      <div class="field-grid">
+        <div>
+          <label style="font-size:0.8rem; font-weight:700">لغة النص في الورقة:</label>
+          <select id="localOcrLang" class="styled-input">
+            <option value="ara">عربي معرّب (يمين ← يسار)</option>
+            <option value="eng">قبطي / حروف لاتينية (يسار ← يمين)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:700">درجة وضوح الحبر (Threshold):</label>
+          <input type="range" id="ocrThreshold" min="90" max="200" value="145" style="width:100%; margin-top:10px" />
+        </div>
+      </div>
+
+      <label style="font-size:0.82rem; font-weight:700">اختر صورة الورقة (يفضل إضاءة واضحة وتصوير مستقيم):</label>
+      <input type="file" class="styled-input" id="ocrFileInput" accept="image/*" />
+
+      <canvas id="ocrPreviewCanvas" style="max-width:100%; border:1px solid var(--border); border-radius:8px; display:none"></canvas>
+      <div id="ocrMsg" style="font-size:0.82rem; font-weight:700; color:var(--gold)"></div>
+
+      <button class="btn-export-pdf" style="justify-content:center; padding:10px" onclick="processFreeLocalOcr()">
+        🔍 تحليل الورقة محلياً وإدراجها في المحرر
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 4: ABOUT DEVELOPER & ADMIN DASHBOARD -->
+  <section class="view-section" id="view-admin">
+    <div class="profile-card">
+      <div class="profile-header-row">
+        <div class="avatar-circle" style="background:var(--gold)">ب</div>
+        <div>
+          <strong style="font-size:1.1rem; display:block" id="publicAdminName">الشماس والباحث بولا المختار</strong>
+          <small style="color:var(--ink-brown); font-weight:700">إهداء لمدرسة داود النبي وخورس مار جرجس الجيوشي</small>
+        </div>
+      </div>
+      <p style="margin:4px 0; font-size:0.88rem; line-height:1.6; color:var(--ink-dark)" id="publicAdminBio">
+        باحث في التراث والألحان القبطية ومطور تطبيق هزاتي لتسهيل تدوين ومذاكرة الهزات.
+      </p>
+      <div class="social-pills-wrap" id="publicSocialLinks"></div>
+    </div>
+
+    <div class="profile-card" id="adminLoginCard">
+      <strong style="font-size:0.95rem">🔐 دخول المشرف (بولا المختار)</strong>
+      <p style="margin:0; font-size:0.8rem; color:var(--ink-muted)">
+        سجّل الدخول بإيميلك لتعديل بياناتك، إضافة حساباتك، أو نشر تنبيه عام لكل مستخدمي التطبيق:
+      </p>
+      <div class="field-grid">
+        <input type="email" class="styled-input" id="adminEmailInput" placeholder="البريد الإلكتروني للمشرف" style="direction:ltr" />
+        <input type="password" class="styled-input" id="adminPassInput" placeholder="كلمة مرور المشرف" style="direction:ltr" />
+      </div>
+      <button class="btn-export-pdf" style="justify-content:center" onclick="loginAsAdmin()">فتح لوحة تحكم المشرف</button>
+    </div>
+
+    <div class="profile-card" id="adminDashboardCard" style="display:none; border:2px solid var(--gold)">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <strong style="font-size:1rem; color:var(--gold)">👑 لوحة تحكم المشرف</strong>
+        <button class="hymn-dropdown-btn" onclick="logoutAdmin()">تسجيل خروج</button>
+      </div>
+
+      <div>
+        <label style="font-size:0.8rem; font-weight:700">📢 تنبيه عام يظهر أعلى التطبيق لكل المستخدمين (اتركه فارغاً لإخفائه):</label>
+        <input type="text" class="styled-input" id="editAnnouncementInput" placeholder="مثال: تم إضافة ألحان كيهك الجديدة في المكتبة..." />
+      </div>
+
+      <div>
+        <label style="font-size:0.8rem; font-weight:700">الاسم واللقب:</label>
+        <input type="text" class="styled-input" id="editAdminNameInput" value="الشماس والباحث بولا المختار" />
+      </div>
+
+      <div>
+        <label style="font-size:0.8rem; font-weight:700">نبذة عنك:</label>
+        <textarea class="styled-textarea" id="editAdminBioInput"></textarea>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px">
+          <label style="font-size:0.8rem; font-weight:700">🔗 حساباتك وروابطك الشخصية:</label>
+          <button class="hymn-dropdown-btn" style="padding:3px 10px" onclick="addSocialLinkRow()">+ إضافة حساب</button>
+        </div>
+        <div id="adminLinksEditor" style="display:flex; flex-direction:column; gap:6px"></div>
+      </div>
+
+      <button class="btn-export-pdf" style="justify-content:center; padding:10px" onclick="saveAdminSettings()">☁️ حفظ ونشر التعديلات للجميع</button>
+    </div>
+  </section>
+
+  <!-- TAB 5: SETTINGS -->
+  <section class="view-section" id="view-settings">
+    <div class="profile-card">
+      <strong style="font-size:1rem">☁️ إعدادات الربط السحابي (Supabase)</strong>
+      <p style="margin:0; font-size:0.8rem; color:var(--ink-muted)">
+        بيانات مشروعك السحابي مربوطة ومفعّلة تلقائياً (يمكنك تعديلها هنا عند الحاجة):
+      </p>
+      <label style="font-size:0.8rem; font-weight:700">Supabase Project URL:</label>
+      <input type="text" class="styled-input" id="sbUrlInput" placeholder="https://xxxx.supabase.co" style="direction:ltr" />
+      <label style="font-size:0.8rem; font-weight:700">Supabase Publishable / Anon Key:</label>
+      <input type="password" class="styled-input" id="sbKeyInput" placeholder="sb_publishable_..." style="direction:ltr" />
+      <button class="btn-export-pdf" style="justify-content:center" onclick="saveSupabaseConfig()">حفظ وتفعيل الاتصال السحابي</button>
+    </div>
+
+    <div class="profile-card">
+      <strong style="font-size:1rem">🅰️ الخط القبطي (Athanasuis-Plain.ttf)</strong>
+      <button class="btn-save-hymn" id="fontStatusBtn" onclick="document.getElementById('fontFilePicker').click()">اختيار ملف Athanasuis-Plain.ttf</button>
+      <input type="file" id="fontFilePicker" accept=".ttf,.otf" style="display:none" onchange="handleFontUpload(event)" />
+    </div>
+  </section>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-tab" id="nav-library" onclick="switchTab('library')">
+      <span>📚</span>
+      <span>المكتبة</span>
+    </button>
+    <button class="nav-tab active" id="nav-editor" onclick="switchTab('editor')">
+      <span>✒️</span>
+      <span>المحرر</span>
+    </button>
+    <button class="nav-tab" id="nav-camera" onclick="switchTab('camera')">
+      <span>📷</span>
+      <span>الكاميرا</span>
+    </button>
+    <button class="nav-tab" id="nav-admin" onclick="switchTab('admin')">
+      <span>👑</span>
+      <span>المشرف</span>
+    </button>
+    <button class="nav-tab" id="nav-settings" onclick="switchTab('settings')">
+      <span>⚙️</span>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+  // === إعدادات المشرف المحدثة ===
+  const ADMIN_CONFIG = {
+    email: 'pola.samy.0000@gmail.com',
+    passcode: '12345678'
+  };
+
+  // === إعدادات Supabase الافتراضية المدمجة ===
+  const DEFAULT_SUPABASE = {
+    url: 'https://qoikttjfavgtmhhkefou.supabase.co',
+    anonKey: 'sb_publishable_bIHvhn7Cd0cjtq0jqSSV8g_z4xnbmBi'
+  };
+
+  const HAZZAT_18 = [
+    { id: 'short_damma', name: 'مضمومة', svg: `<line x1="14" y1="7" x2="10" y2="27" stroke-width="2" stroke-linecap="round"/><path d="M9 5 C9 2, 13 2, 13 5 C13 7, 9 8, 7 9" stroke-width="1.5" stroke-linecap="round"/>` },
+    { id: 'short_double_damma', name: 'مضاعفة الضمة', svg: `<line x1="14" y1="9" x2="10" y2="28" stroke-width="2" stroke-linecap="round"/><path d="M8 6 C8 3, 11 3, 11 6 C11 8, 8 9, 6 10" stroke-width="1.3" stroke-linecap="round"/><path d="M14 6 C14 3, 17 3, 17 6 C17 8, 14 9, 12 10" stroke-width="1.3" stroke-linecap="round"/>` },
+    { id: 'short_fatha', name: 'مفتوحة', svg: `<line x1="14" y1="8" x2="10" y2="28" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="6" x2="15" y2="3" stroke-width="1.7" stroke-linecap="round"/>` },
+    { id: 'short_double_fatha', name: 'مضاعفة الفتحة', svg: `<line x1="14" y1="9" x2="10" y2="28" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="7" x2="14" y2="4" stroke-width="1.5" stroke-linecap="round"/><line x1="9" y1="4" x2="15" y2="1" stroke-width="1.5" stroke-linecap="round"/>` },
+    { id: 'short_kasra', name: 'مكسورة', svg: `<line x1="14" y1="6" x2="10" y2="25" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="30" x2="14" y2="27" stroke-width="1.7" stroke-linecap="round"/>` },
+    { id: 'short_double_kasra', name: 'مضاعفة الكسرة', svg: `<line x1="14" y1="6" x2="10" y2="24" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="28" x2="14" y2="25" stroke-width="1.5" stroke-linecap="round"/><line x1="9" y1="31" x2="15" y2="28" stroke-width="1.5" stroke-linecap="round"/>` },
+    { id: 'short_plain', name: 'بدون تشكيل', svg: `<line x1="14" y1="7" x2="10" y2="28" stroke-width="2" stroke-linecap="round"/>` },
+    { id: 'short_damma_hamza', name: 'مضمومة بهمزة', svg: `<line x1="14" y1="9" x2="10" y2="28" stroke-width="2" stroke-linecap="round"/><path d="M8 7 C8 4, 11 4, 11 7 C11 9, 8 10, 6 11" stroke-width="1.3" stroke-linecap="round"/><path d="M16 3 C14 3, 14 5, 16 5 L13 7" stroke-width="1.3" stroke-linecap="round"/>` },
+    { id: 'long_damma', name: 'طويلة مضمومة', svg: `<line x1="16" y1="4" x2="8" y2="31" stroke-width="2.3" stroke-linecap="round"/><path d="M9 5 C9 2, 13 2, 13 5 C13 7, 9 8, 7 9" stroke-width="1.5" stroke-linecap="round"/>` },
+    { id: 'long_fatha', name: 'طويلة مفتوحة', svg: `<line x1="16" y1="5" x2="8" y2="31" stroke-width="2.3" stroke-linecap="round"/><line x1="9" y1="6" x2="15" y2="3" stroke-width="1.7" stroke-linecap="round"/>` },
+    { id: 'long_kasra', name: 'طويلة مكسورة', svg: `<line x1="16" y1="4" x2="8" y2="29" stroke-width="2.3" stroke-linecap="round"/><line x1="7" y1="33" x2="14" y2="30" stroke-width="1.7" stroke-linecap="round"/>` },
+    { id: 'long_plain', name: 'طويلة سادة', svg: `<line x1="16" y1="4" x2="8" y2="31" stroke-width="2.3" stroke-linecap="round"/>` },
+    { id: 'extend_arrow', name: 'امتداد', wide: true, svg: `<line x1="30" y1="18" x2="6" y2="18" stroke-width="2" stroke-linecap="round"/><polyline points="11,13 6,18 11,23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: 'group_slur', name: 'ربط مجموعة', wide: true, svg: `<path d="M30 14 Q18 28 6 15" stroke-width="2" stroke-linecap="round"/><polyline points="6,20 6,15 11,15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: 'distant_arc', name: 'ربط متباعد', wide: true, svg: `<path d="M5 23 Q18 8 31 23" stroke-width="2" stroke-linecap="round"/>` },
+    { id: 'sequence_triple', name: 'التتالي', wide: true, svg: `<path d="M9 8 Q6 18 9 28" stroke-width="1.8" stroke-linecap="round"/><path d="M18 8 Q15 18 18 28" stroke-width="1.8" stroke-linecap="round"/><path d="M27 8 Q24 18 27 28" stroke-width="1.8" stroke-linecap="round"/>` },
+    { id: 'high_pitch', name: 'علو النغمة', wide: true, svg: `<path d="M26 13 C22 11, 20 15, 24 17 L28 19 L6 19" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: 'calm_pitch', name: 'هدوء النغمة', wide: true, svg: `<path d="M24 13 C28 13, 28 19, 23 19 C20 19, 21 15, 24 16 L28 19 L6 19" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` }
+  ];
+
+  const ATHANASIUS_CHARS = ['A','B','G','D','E','^','Z','Y','Q','I','K','L','M','N','X','O','P','R','C','T','U','F','V','\\','W','S','f','q','H','J','[',']','`','~','=','+'];
+  const ARABIC_CHARS = ['ا','أ','إ','آ','ب','ت','ث','ج','چ','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن','ه','و','ؤ','ي','ى','ئ','ة','لا','َ','ُ','ِ','ْ','ّ'];
+
+  let inputMode = 'coptic';
+  let undoStack = [];
+  let redoStack = [];
+  let practiceTimer = null;
+  let supabaseClient = null;
+  let deferredInstallPrompt = null;
+  let isViewingSharedHymn = false;
+
+  let appData = {
+    profile: {
+      name: 'بولا المختار',
+      church: 'مدرسة داود النبي وخورس مار جرجس الجيوشي',
+      syncCode: 'pola-elmukhtar'
+    },
+    adminInfo: {
+      name: 'الشماس والباحث بولا المختار',
+      bio: 'باحث في التراث والألحان القبطية ومطور تطبيق هزاتي لتسهيل تدوين ومذاكرة الهزات.',
+      announcement: '',
+      links: [
+        { label: 'فيسبوك', url: 'https://facebook.com' },
+        { label: 'يوتيوب', url: 'https://youtube.com' }
+      ]
+    },
+    cloudConfig: {
+      url: DEFAULT_SUPABASE.url,
+      anonKey: DEFAULT_SUPABASE.anonKey
+    },
+    currentHymn: {
+      id: 'hymn_' + Date.now(),
+      title: 'لحن الليلويا التوزيع - كيهك',
+      activeLine: 0,
+      lines: [
+        {
+          dir: 'ltr',
+          tokens: [
+            { kind: 'coptic', value: 'Ally' },
+            { kind: 'hazza', id: 'short_kasra' },
+            { kind: 'sep', value: '.' },
+            { kind: 'sep', value: '(' },
+            { kind: 'hazza', id: 'sequence_triple' },
+            { kind: 'repeat_close', count: '2' },
+            { kind: 'coptic', value: 'lou' },
+            { kind: 'hazza', id: 'short_plain' },
+            { kind: 'coptic', value: 'ia' },
+            { kind: 'hazza', id: 'extend_arrow' }
+          ]
+        }
+      ]
+    },
+    savedHymns: []
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toastMsg');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2600);
+  }
+
+  function saveLocal() {
+    localStorage.setItem('hazzati_app_v1', JSON.stringify(appData));
+    document.getElementById('savedCountBadge').textContent = appData.savedHymns.length;
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installPwaBtn').style.display = 'inline-flex';
+  });
+
+  async function triggerPwaInstall() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+      document.getElementById('installPwaBtn').style.display = 'none';
+    }
+    deferredInstallPrompt = null;
+  }
+
+  function initSupabaseClient() {
+    const url = (appData.cloudConfig?.url || DEFAULT_SUPABASE.url).trim();
+    const anonKey = (appData.cloudConfig?.anonKey || DEFAULT_SUPABASE.anonKey).trim();
+    const dot = document.getElementById('cloudStatusDot');
+    if (url && anonKey && window.supabase) {
+      try {
+        supabaseClient = window.supabase.createClient(url, anonKey);
+        dot.classList.add('online');
+        return true;
+      } catch (e) {
+        dot.classList.remove('online');
+      }
+    }
+    dot.classList.remove('online');
+    return false;
+  }
+
+  function saveSupabaseConfig() {
+    appData.cloudConfig = {
+      url: document.getElementById('sbUrlInput').value.trim() || DEFAULT_SUPABASE.url,
+      anonKey: document.getElementById('sbKeyInput').value.trim() || DEFAULT_SUPABASE.anonKey
+    };
+    saveLocal();
+    if (initSupabaseClient()) {
+      showToast('☁️ تم تفعيل الاتصال السحابي بنجاح');
+      fetchAdminSettingsFromCloud();
+      syncLibraryWithCloud();
+    } else {
+      showToast('تأكد من صحة رابط ومفتاح Supabase');
+    }
+  }
+
+  async function init() {
+    const savedFont = localStorage.getItem('athanasius_font_b64');
+    if (savedFont) applyFontBase64(savedFont);
+
+    const raw = localStorage.getItem('hazzati_app_v1');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        appData = {
+          ...appData,
+          ...parsed,
+          adminInfo: { ...appData.adminInfo, ...(parsed.adminInfo || {}) },
+          cloudConfig: {
+            url: parsed.cloudConfig?.url || DEFAULT_SUPABASE.url,
+            anonKey: parsed.cloudConfig?.anonKey || DEFAULT_SUPABASE.anonKey
+          }
+        };
+      } catch(e) {}
+    }
+
+    document.getElementById('profNameInput').value = appData.profile.name || '';
+    document.getElementById('profChurchInput').value = appData.profile.church || '';
+    document.getElementById('syncCodeInput').value = appData.profile.syncCode || '';
+    document.getElementById('sbUrlInput').value = appData.cloudConfig.url;
+    document.getElementById('sbKeyInput').value = appData.cloudConfig.anonKey;
+    refreshProfileHeader();
+
+    initSupabaseClient();
+    renderPublicAdminInfo();
+
+    if (sessionStorage.getItem('hazzati_admin_unlocked') === '1') {
+      unlockAdminUI();
+    }
+
+    if (supabaseClient) {
+      await fetchAdminSettingsFromCloud();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const sharedHymnId = params.get('hymn');
+    if (sharedHymnId && supabaseClient) {
+      await loadSharedHymnFromUrl(sharedHymnId);
+    } else {
+      if (appData.savedHymns.length === 0) {
+        appData.savedHymns.push(JSON.parse(JSON.stringify(appData.currentHymn)));
+      }
+      if (supabaseClient && appData.profile.syncCode) {
+        syncLibraryWithCloud(true);
+      }
+    }
+
+    document.getElementById('currentHymnTitle').value = appData.currentHymn.title;
+    document.getElementById('currentHymnTitle').addEventListener('input', (e) => {
+      appData.currentHymn.title = e.target.value;
+      saveLocal();
+    });
+
+    renderKeyboard();
+    renderHazzatCarousel();
+    renderCanvas();
+    renderLibrary();
+    saveLocal();
+  }
+
+  /* === Admin Dashboard === */
+  function loginAsAdmin() {
+    const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
+    const pass = document.getElementById('adminPassInput').value.trim();
+
+    if (email === ADMIN_CONFIG.email.toLowerCase() && pass === ADMIN_CONFIG.passcode) {
+      sessionStorage.setItem('hazzati_admin_unlocked', '1');
+      unlockAdminUI();
+      showToast('👑 أهلاً بك يا بشماس بولا في لوحة المشرف');
+    } else {
+      showToast('❌ البريد الإلكتروني أو كلمة المرور غير صحيحة');
+    }
+  }
+
+  function logoutAdmin() {
+    sessionStorage.removeItem('hazzati_admin_unlocked');
+    document.getElementById('adminLoginCard').style.display = 'flex';
+    document.getElementById('adminDashboardCard').style.display = 'none';
+  }
+
+  function unlockAdminUI() {
+    document.getElementById('adminLoginCard').style.display = 'none';
+    document.getElementById('adminDashboardCard').style.display = 'flex';
+    document.getElementById('editAnnouncementInput').value = appData.adminInfo.announcement || '';
+    document.getElementById('editAdminNameInput').value = appData.adminInfo.name || '';
+    document.getElementById('editAdminBioInput').value = appData.adminInfo.bio || '';
+    renderAdminLinksEditor();
+  }
+
+  function renderAdminLinksEditor() {
+    const wrap = document.getElementById('adminLinksEditor');
+    wrap.innerHTML = '';
+    (appData.adminInfo.links || []).forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'admin-link-row';
+      row.innerHTML = `
+        <input type="text" class="styled-input" placeholder="اسم المنصة" value="${item.label || ''}" oninput="appData.adminInfo.links[${idx}].label=this.value" />
+        <input type="url" class="styled-input" placeholder="https://..." style="direction:ltr" value="${item.url || ''}" oninput="appData.adminInfo.links[${idx}].url=this.value" />
+        <button class="hymn-dropdown-btn" style="color:#b91c1c; padding:6px 10px" onclick="removeSocialLinkRow(${idx})">✕</button>
+      `;
+      wrap.appendChild(row);
+    });
+  }
+
+  function addSocialLinkRow() {
+    appData.adminInfo.links.push({ label: '', url: '' });
+    renderAdminLinksEditor();
+  }
+
+  function removeSocialLinkRow(idx) {
+    appData.adminInfo.links.splice(idx, 1);
+    renderAdminLinksEditor();
+  }
+
+  async function saveAdminSettings() {
+    appData.adminInfo.announcement = document.getElementById('editAnnouncementInput').value.trim();
+    appData.adminInfo.name = document.getElementById('editAdminNameInput').value.trim() || 'الشماس والباحث بولا المختار';
+    appData.adminInfo.bio = document.getElementById('editAdminBioInput').value.trim();
+    appData.adminInfo.links = appData.adminInfo.links.filter(l => l.label.trim() && l.url.trim());
+
+    saveLocal();
+    renderPublicAdminInfo();
+    renderAdminLinksEditor();
+
+    if (supabaseClient) {
+      const { error } = await supabaseClient.from('app_settings').upsert({
+        id: 'main',
+        admin_name: appData.adminInfo.name,
+        admin_bio: appData.adminInfo.bio,
+        social_links: appData.adminInfo.links,
+        announcement: appData.adminInfo.announcement,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        showToast('تم الحفظ محلياً (خطأ سحابي: ' + error.message + ')');
+        return;
+      }
+    }
+    showToast('✅ تم نشر بيانات المشرف والتنبيه بنجاح');
+  }
+
+  async function fetchAdminSettingsFromCloud() {
+    if (!supabaseClient) return;
+    const { data, error } = await supabaseClient
+      .from('app_settings')
+      .select('*')
+      .eq('id', 'main')
+      .single();
+
+    if (data && !error) {
+      appData.adminInfo = {
+        name: data.admin_name || appData.adminInfo.name,
+        bio: data.admin_bio || appData.adminInfo.bio,
+        announcement: data.announcement || '',
+        links: Array.isArray(data.social_links) ? data.social_links : appData.adminInfo.links
+      };
+      saveLocal();
+      renderPublicAdminInfo();
+    }
+  }
+
+  function renderPublicAdminInfo() {
+    const info = appData.adminInfo;
+    document.getElementById('publicAdminName').textContent = info.name;
+    document.getElementById('publicAdminBio').textContent = info.bio;
+
+    const annBar = document.getElementById('liveAnnouncementBar');
+    if (info.announcement && info.announcement.trim()) {
+      document.getElementById('liveAnnouncementText').textContent = info.announcement;
+      annBar.classList.add('visible');
+    } else {
+      annBar.classList.remove('visible');
+    }
+
+    const linksContainer = document.getElementById('publicSocialLinks');
+    linksContainer.innerHTML = '';
+    (info.links || []).forEach(link => {
+      const a = document.createElement('a');
+      a.className = 'social-link-pill';
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `<span>🔗</span><span>${link.label}</span>`;
+      linksContainer.appendChild(a);
+    });
+  }
+
+  /* === Cloud Sync & Share === */
+  async function saveAndSyncCurrentHymn() {
+    if (isViewingSharedHymn) {
+      cloneSharedHymnToMyLibrary();
+      return;
+    }
+    const cur = appData.currentHymn;
+    cur.title = document.getElementById('currentHymnTitle').value.trim() || 'لحن بدون عنوان';
+    cur.updatedAt = new Date().toLocaleDateString('ar-EG');
+
+    const idx = appData.savedHymns.findIndex(h => h.id === cur.id);
+    const copy = JSON.parse(JSON.stringify(cur));
+    if (idx >= 0) appData.savedHymns[idx] = copy;
+    else appData.savedHymns.unshift(copy);
+    saveLocal();
+
+    if (supabaseClient && appData.profile.syncCode) {
+      const { error } = await supabaseClient.from('hymns').upsert({
+        id: cur.id,
+        owner_code: appData.profile.syncCode.trim(),
+        owner_name: appData.profile.name,
+        owner_church: appData.profile.church,
+        title: cur.title,
+        lines: cur.lines,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        showToast('تم الحفظ محلياً (تعذرت المزامنة: ' + error.message + ')');
+      } else {
+        showToast('☁️ تم الحفظ والمزامنة على السحابة');
+      }
+    } else {
+      showToast('💾 تم الحفظ في البروفايل المحلي');
+    }
+  }
+
+  async function syncLibraryWithCloud(silent = false) {
+    if (!supabaseClient) {
+      if (!silent) showToast('أضف بيانات Supabase من الإعدادات أولاً');
+      return;
+    }
+    const code = appData.profile.syncCode.trim();
+    if (!code) {
+      if (!silent) showToast('اكتب كود البروفايل (Sync Code) أولاً');
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from('hymns')
+      .select('*')
+      .eq('owner_code', code)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      if (!silent) showToast('خطأ في المزامنة: ' + error.message);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      appData.savedHymns = data.map(row => ({
+        id: row.id,
+        title: row.title,
+        activeLine: 0,
+        lines: row.lines || [],
+        updatedAt: new Date(row.updated_at).toLocaleDateString('ar-EG')
+      }));
+      saveLocal();
+      renderLibrary();
+      if (!silent) showToast(`☁️ تم جلب ${data.length} لحن من السحابة`);
+    } else if (!silent) {
+      showToast('لا توجد ألحان مرفوعة بهذا الكود بعد');
+    }
+  }
+
+  async function shareCurrentHymnLink() {
+    await saveAndSyncCurrentHymn();
+    const url = new URL(window.location.href);
+    url.searchParams.set('hymn', appData.currentHymn.id);
+    const shareUrl = url.toString();
+
+    if (navigator.share) {
+      navigator.share({ title: 'هزاتي - ' + appData.currentHymn.title, url: shareUrl }).catch(() => {});
+    } else {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('🔗 تم نسخ رابط مشاركة اللحن!');
+    }
+  }
+
+  async function shareLibraryItem(id) {
+    const item = appData.savedHymns.find(h => h.id === id);
+    if (!item) return;
+    if (supabaseClient && appData.profile.syncCode) {
+      await supabaseClient.from('hymns').upsert({
+        id: item.id,
+        owner_code: appData.profile.syncCode.trim(),
+        owner_name: appData.profile.name,
+        owner_church: appData.profile.church,
+        title: item.title,
+        lines: item.lines,
+        updated_at: new Date().toISOString()
+      });
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('hymn', item.id);
+    await navigator.clipboard.writeText(url.toString());
+    showToast('🔗 تم نسخ رابط اللحن للمشاركة');
+  }
+
+  async function loadSharedHymnFromUrl(hymnId) {
+    const { data, error } = await supabaseClient
+      .from('hymns')
+      .select('*')
+      .eq('id', hymnId)
+      .single();
+
+    if (data && !error) {
+      isViewingSharedHymn = true;
+      appData.currentHymn = {
+        id: data.id,
+        title: data.title,
+        activeLine: 0,
+        lines: data.lines || []
+      };
+      document.getElementById('sharedAuthorLabel').textContent = data.owner_name || 'مرتل';
+      document.getElementById('sharedBanner').classList.add('visible');
+    }
+  }
+
+  function cloneSharedHymnToMyLibrary() {
+    isViewingSharedHymn = false;
+    document.getElementById('sharedBanner').classList.remove('visible');
+    window.history.replaceState({}, '', window.location.pathname);
+    appData.currentHymn.id = 'hymn_' + Date.now();
+    saveAndSyncCurrentHymn();
+    showToast('📥 تم نسخ اللحن لمكتبتك وتقدر تعدل عليه براحتك');
+  }
+
+  /* === Editor Helpers === */
+  function switchTab(tab) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    const navBtn = document.getElementById('nav-' + tab);
+    if (navBtn) navBtn.classList.add('active');
+    if (tab === 'library') renderLibrary();
+  }
+
+  function toggleKeyboardDrawer() {
+    const box = document.getElementById('syllableDrawer');
+    const btn = document.getElementById('toggleKbBtn');
+    const hidden = box.style.display === 'none';
+    box.style.display = hidden ? 'flex' : 'none';
+    btn.classList.toggle('active', hidden);
+  }
+
+  function setInputMode(mode) {
+    inputMode = mode;
+    const inp = document.getElementById('syllableInput');
+    document.getElementById('btnModeCoptic').classList.toggle('active', mode === 'coptic');
+    document.getElementById('btnModeArabic').classList.toggle('active', mode === 'arabic');
+    if (mode === 'coptic') {
+      inp.className = 'syllable-input coptic-mode';
+      inp.placeholder = 'Ally / lou / ia';
+    } else {
+      inp.className = 'syllable-input arabic-mode';
+      inp.placeholder = 'أمين / خين / شِيه رِيه';
+    }
+    renderKeyboard();
+    inp.focus();
+  }
+
+  function renderKeyboard() {
+    const kb = document.getElementById('keyboardDrawer');
+    kb.innerHTML = '';
+    kb.className = 'keyboard-drawer ' + (inputMode === 'coptic' ? 'ltr' : 'rtl');
+    const list = inputMode === 'coptic' ? ATHANASIUS_CHARS : ARABIC_CHARS;
+    list.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'kb-key ' + (inputMode === 'coptic' ? 'coptic-k' : 'arabic-k');
+      btn.textContent = ch;
+      btn.onclick = () => {
+        const inp = document.getElementById('syllableInput');
+        inp.value += ch;
+        inp.focus();
+      };
+      kb.appendChild(btn);
+    });
+  }
+
+  function renderHazzatCarousel() {
+    const row = document.getElementById('hazzatCarousel');
+    row.innerHTML = '';
+    HAZZAT_18.forEach(h => {
+      const card = document.createElement('button');
+      card.className = 'hazza-card';
+      card.innerHTML = `<svg viewBox="0 0 36 36">${h.svg}</svg><span>${h.name}</span>`;
+      card.onclick = () => addToken({ kind: 'hazza', id: h.id });
+      row.appendChild(card);
+    });
+  }
+
+  function scrollHazzat(delta) {
+    document.getElementById('hazzatCarousel').scrollBy({ left: delta, behavior: 'smooth' });
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify(appData.currentHymn.lines));
+    if (undoStack.length > 30) undoStack.shift();
+    redoStack = [];
+  }
+
+  function undoAction() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(appData.currentHymn.lines));
+    appData.currentHymn.lines = JSON.parse(undoStack.pop());
+    saveLocal();
+    renderCanvas();
+  }
+
+  function redoAction() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(appData.currentHymn.lines));
+    appData.currentHymn.lines = JSON.parse(redoStack.pop());
+    saveLocal();
+    renderCanvas();
+  }
+
+  function renderCanvas() {
+    const container = document.getElementById('linesContainer');
+    container.innerHTML = '';
+    const hymn = appData.currentHymn;
+
+    hymn.lines.forEach((line, idx) => {
+      const div = document.createElement('div');
+      div.className = 'hymn-line' + (idx === hymn.activeLine ? ' active' : '');
+      div.onclick = () => {
+        if (hymn.activeLine !== idx) {
+          hymn.activeLine = idx;
+          renderCanvas();
+        }
+      };
+
+      const isRtl = line.dir === 'rtl';
+      div.innerHTML = `
+        <div class="line-header">
+          <span>سطر ${idx + 1} (${isRtl ? 'عربي معرّب' : 'قبطي'})</span>
+          <div style="display:flex; gap:4px">
+            <button onclick="event.stopPropagation(); flipLineDir(${idx})">عكس الاتجاه</button>
+            <button onclick="event.stopPropagation(); removeLine(${idx})">حذف</button>
+          </div>
+        </div>
+      `;
+
+      const flow = document.createElement('div');
+      flow.className = 'tokens-flow ' + (isRtl ? 'dir-rtl' : 'dir-ltr');
+
+      line.tokens.forEach((tok, tIdx) => {
+        const span = document.createElement('span');
+        span.onclick = (e) => {
+          e.stopPropagation();
+          pushUndo();
+          if (tok.kind === 'repeat_close') {
+            const val = prompt('عدّل رقم التكرار (أو اتركه فارغاً للحذف):', tok.count);
+            if (val === null) return;
+            if (!val.trim()) line.tokens.splice(tIdx, 1);
+            else tok.count = val.trim();
+          } else {
+            line.tokens.splice(tIdx, 1);
+          }
+          saveLocal();
+          renderCanvas();
+        };
+
+        if (tok.kind === 'coptic') {
+          span.className = 'tok coptic';
+          span.textContent = tok.value;
+        } else if (tok.kind === 'arabic') {
+          span.className = 'tok arabic';
+          span.textContent = tok.value;
+        } else if (tok.kind === 'sep') {
+          span.className = 'tok sep';
+          span.textContent = tok.value;
+        } else if (tok.kind === 'repeat_close') {
+          span.className = 'tok repeat-close';
+          span.innerHTML = `)<sup>${tok.count}</sup>`;
+        } else if (tok.kind === 'hazza') {
+          const def = HAZZAT_18.find(x => x.id === tok.id);
+          span.className = 'tok hazza' + (def && def.wide ? ' wide' : '');
+          span.innerHTML = def ? `<svg viewBox="0 0 36 36">${def.svg}</svg>` : '?';
+        }
+        flow.appendChild(span);
+      });
+
+      if (idx === hymn.activeLine) {
+        const caret = document.createElement('span');
+        caret.className = 'caret';
+        flow.appendChild(caret);
+      }
+
+      div.appendChild(flow);
+      container.appendChild(div);
+    });
+  }
+
+  function addLine(dir) {
+    pushUndo();
+    appData.currentHymn.lines.push({ dir: dir || 'ltr', tokens: [] });
+    appData.currentHymn.activeLine = appData.currentHymn.lines.length - 1;
+    saveLocal();
+    renderCanvas();
+  }
+
+  function flipLineDir(idx) {
+    pushUndo();
+    const l = appData.currentHymn.lines[idx];
+    l.dir = l.dir === 'rtl' ? 'ltr' : 'rtl';
+    saveLocal();
+    renderCanvas();
+  }
+
+  function removeLine(idx) {
+    pushUndo();
+    appData.currentHymn.lines.splice(idx, 1);
+    if (!appData.currentHymn.lines.length) {
+      appData.currentHymn.lines.push({ dir: 'ltr', tokens: [] });
+    }
+    appData.currentHymn.activeLine = Math.max(0, appData.currentHymn.lines.length - 1);
+    saveLocal();
+    renderCanvas();
+  }
+
+  function addSyllable() {
+    const inp = document.getElementById('syllableInput');
+    const val = inp.value.trim();
+    if (!val) return;
+    const isAr = inputMode === 'arabic';
+    const line = appData.currentHymn.lines[appData.currentHymn.activeLine];
+    if (line && line.tokens.length === 0) {
+      line.dir = isAr ? 'rtl' : 'ltr';
+    }
+    addToken({ kind: isAr ? 'arabic' : 'coptic', value: val });
+    inp.value = '';
+  }
+
+  function addToken(tok) {
+    pushUndo();
+    const hymn = appData.currentHymn;
+    if (!hymn.lines[hymn.activeLine]) {
+      hymn.lines.push({ dir: inputMode === 'arabic' ? 'rtl' : 'ltr', tokens: [] });
+      hymn.activeLine = hymn.lines.length - 1;
+    }
+    hymn.lines[hymn.activeLine].tokens.push(tok);
+    saveLocal();
+    renderCanvas();
+  }
+
+  function addCustomRepeat() {
+    const n = prompt('رقم التكرار فوق القوس (مثال: 2 أو 3):', '2');
+    if (n && n.trim()) addToken({ kind: 'repeat_close', count: n.trim() });
+  }
+
+  function backspaceLastToken() {
+    const line = appData.currentHymn.lines[appData.currentHymn.activeLine];
+    if (line && line.tokens.length) {
+      pushUndo();
+      line.tokens.pop();
+      saveLocal();
+      renderCanvas();
+    }
+  }
+
+  function createNewHymn() {
+    isViewingSharedHymn = false;
+    document.getElementById('sharedBanner').classList.remove('visible');
+    appData.currentHymn = {
+      id: 'hymn_' + Date.now(),
+      title: 'لحن جديد',
+      activeLine: 0,
+      lines: [{ dir: 'ltr', tokens: [] }]
+    };
+    document.getElementById('currentHymnTitle').value = appData.currentHymn.title;
+    saveLocal();
+    renderCanvas();
+    switchTab('editor');
+  }
+
+  function loadHymnFromLibrary(id) {
+    const found = appData.savedHymns.find(h => h.id === id);
+    if (!found) return;
+    isViewingSharedHymn = false;
+    document.getElementById('sharedBanner').classList.remove('visible');
+    appData.currentHymn = JSON.parse(JSON.stringify(found));
+    document.getElementById('currentHymnTitle').value = appData.currentHymn.title;
+    saveLocal();
+    renderCanvas();
+    switchTab('editor');
+    showToast('تم فتح اللحن في المحرر');
+  }
+
+  async function deleteHymnFromLibrary(id) {
+    appData.savedHymns = appData.savedHymns.filter(h => h.id !== id);
+    saveLocal();
+    renderLibrary();
+    if (supabaseClient && appData.profile.syncCode) {
+      await supabaseClient.from('hymns').delete().eq('id', id).eq('owner_code', appData.profile.syncCode.trim());
+    }
+  }
+
+  function renderLibrary() {
+    const list = document.getElementById('savedHymnsList');
+    list.innerHTML = '';
+    if (!appData.savedHymns.length) {
+      list.innerHTML = `<div class="profile-card" style="text-align:center; color:var(--ink-muted)">لا توجد ألحان محفوظة بعد.</div>`;
+      return;
+    }
+    appData.savedHymns.forEach(h => {
+      const item = document.createElement('div');
+      item.className = 'saved-hymn-item';
+      item.innerHTML = `
+        <div class="saved-hymn-info">
+          <strong>${h.title}</strong>
+          <small>${h.lines.length} سطور • ${h.updatedAt || 'محفوظ'}</small>
+        </div>
+        <div class="saved-hymn-actions">
+          <button onclick="loadHymnFromLibrary('${h.id}')">فتح</button>
+          <button onclick="shareLibraryItem('${h.id}')">🔗 مشاركة</button>
+          <button onclick="deleteHymnFromLibrary('${h.id}')" style="color:#b91c1c">حذف</button>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function updateProfile() {
+    appData.profile.name = document.getElementById('profNameInput').value;
+    appData.profile.church = document.getElementById('profChurchInput').value;
+    appData.profile.syncCode = document.getElementById('syncCodeInput').value;
+    refreshProfileHeader();
+    saveLocal();
+  }
+
+  function refreshProfileHeader() {
+    const name = appData.profile.name.trim() || 'مستخدم';
+    document.getElementById('profileDisplayName').textContent = name;
+    document.getElementById('profileAvatar').textContent = name[0];
+    document.getElementById('profileDisplayRole').textContent = appData.profile.church.trim() || 'هزاتي';
+  }
+
+  function exportAllLibrary() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hazzati-backup.json';
+    a.click();
+  }
+
+  function importAllLibrary(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      try {
+        appData = JSON.parse(ev.target.result);
+        saveLocal();
+        init();
+        showToast('تم استيراد المكتبة بنجاح');
+      } catch(err) { alert('ملف غير صالح'); }
+    };
+    r.readAsText(f);
+  }
+
+  function applyFontBase64(b64) {
+    document.getElementById('dynamicFontStyle').textContent = `
+      @font-face { font-family: 'Athanasius'; src: url('${b64}') format('truetype'); }
+    `;
+    const btn = document.getElementById('fontStatusBtn');
+    if (btn) btn.textContent = '✅ خط Athanasuis-Plain.ttf مفعّل ومحفوظ';
+  }
+
+  function handleFontUpload(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = (ev) => {
+      try { localStorage.setItem('athanasius_font_b64', ev.target.result); } catch(err) {}
+      applyFontBase64(ev.target.result);
+      showToast('تم تفعيل خط Athanasius بنجاح');
+    };
+    r.readAsDataURL(f);
+  }
+
+  function stepFocus(dir) {
+    const toks = Array.from(document.querySelectorAll('.tok'));
+    if (!toks.length) return;
+    const curIdx = toks.findIndex(el => el.dataset.focused === '1');
+    toks.forEach(el => { el.dataset.focused = '0'; el.style.background = ''; });
+    const nextIdx = (curIdx + dir + toks.length) % toks.length;
+    toks[nextIdx].dataset.focused = '1';
+    toks[nextIdx].style.background = '#e2d1b5';
+  }
+
+  function togglePracticePlay() {
+    const btn = document.getElementById('playBtn');
+    if (practiceTimer) {
+      clearInterval(practiceTimer);
+      practiceTimer = null;
+      btn.textContent = '▶';
+    } else {
+      btn.textContent = '⏸';
+      practiceTimer = setInterval(() => stepFocus(1), 650);
+    }
+  }
+
+  /* === Free Client-Side OCR + Geometric Hazza Classifier (No API) === */
+  async function processFreeLocalOcr() {
+    const fileInput = document.getElementById('ocrFileInput');
+    const lang = document.getElementById('localOcrLang').value;
+    const threshold = parseInt(document.getElementById('ocrThreshold').value, 10) || 145;
+    const msg = document.getElementById('ocrMsg');
+    const canvas = document.getElementById('ocrPreviewCanvas');
+
+    if (!fileInput.files[0]) {
+      msg.textContent = 'برجاء اختيار صورة الورقة أولاً.';
+      return;
+    }
+
+    msg.textContent = 'جاري معالجة الصورة وتنظيف الخلفية...';
+
+    const img = new Image();
+    img.src = URL.createObjectURL(fileInput.files[0]);
+    await new Promise(res => { img.onload = res; });
+
+    const maxW = 1200;
+    const scale = img.width > maxW ? maxW / img.width : 1;
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.style.display = 'block';
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imgData.data;
+    const binary = new Uint8Array(canvas.width * canvas.height);
+
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      const isInk = gray < threshold ? 1 : 0;
+      binary[p] = isInk;
+      const val = isInk ? 20 : 250;
+      data[i] = data[i + 1] = data[i + 2] = val;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    msg.textContent = 'جاري قراءة الكلمات والمقاطع محلياً (قد يستغرق بضع ثوانٍ)...';
+    let ocrResult;
+    try {
+      ocrResult = await Tesseract.recognize(canvas, lang);
+    } catch (err) {
+      msg.textContent = 'تعذر تحميل محرك القراءة المحلي: ' + err.message;
+      return;
+    }
+
+    const isRtl = lang === 'ara';
+    const extractedLines = [];
+    const linesData = ocrResult.data.lines || [];
+
+    linesData.forEach(lineObj => {
+      const tokens = [];
+      const words = (lineObj.words || []).slice();
+      if (isRtl) words.sort((a, b) => b.bbox.x1 - a.bbox.x1);
+      else words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+
+      words.forEach(w => {
+        const clean = w.text.replace(/[^\u0600-\u06FFa-zA-Z0-9()\-./]/g, '').trim();
+        if (!clean) return;
+
+        if (clean === '(' || clean === ')') {
+          tokens.push({ kind: 'sep', value: clean });
+          return;
+        }
+        if (/^\)\d+$/.test(clean)) {
+          tokens.push({ kind: 'repeat_close', count: clean.replace(')', '') });
+          return;
+        }
+
+        if (/^[\/|\\\-_~]+$/.test(clean)) {
+          const boxW = w.bbox.x1 - w.bbox.x0;
+          const boxH = w.bbox.y1 - w.bbox.y0;
+          if (boxW > boxH * 1.8) {
+            tokens.push({ kind: 'hazza', id: 'extend_arrow' });
+          } else if (boxH > 28) {
+            tokens.push({ kind: 'hazza', id: 'long_plain' });
+          } else {
+            tokens.push({ kind: 'hazza', id: 'short_plain' });
+          }
+          return;
+        }
+
+        tokens.push({
+          kind: isRtl ? 'arabic' : 'coptic',
+          value: clean
+        });
+
+        const detectedHazza = detectHazzaAboveBox(binary, canvas.width, canvas.height, w.bbox);
+        if (detectedHazza) {
+          tokens.push({ kind: 'hazza', id: detectedHazza });
+        }
+      });
+
+      if (tokens.length > 0) {
+        extractedLines.push({ dir: isRtl ? 'rtl' : 'ltr', tokens });
+      }
+    });
+
+    if (extractedLines.length > 0) {
+      pushUndo();
+      appData.currentHymn.lines.push(...extractedLines);
+      appData.currentHymn.activeLine = appData.currentHymn.lines.length - 1;
+      saveLocal();
+      renderCanvas();
+      switchTab('editor');
+      showToast(`✅ تم استخراج ${extractedLines.length} سطر مجاناً بدون API`);
+    } else {
+      msg.textContent = 'لم يتم العثور على نصوص واضحة، جرّب تحريك شريط الوضوح (Threshold) أو قص الصورة.';
+    }
+  }
+
+  function detectHazzaAboveBox(binary, width, height, bbox) {
+    const scanTop = Math.max(0, bbox.y0 - 34);
+    const scanBottom = Math.max(0, bbox.y0 - 4);
+    const xStart = Math.max(0, bbox.x0);
+    const xEnd = Math.min(width - 1, bbox.x1);
+
+    let inkPixels = 0;
+    let minX = xEnd, maxX = xStart, minY = scanBottom, maxY = scanTop;
+
+    for (let y = scanTop; y < scanBottom; y++) {
+      for (let x = xStart; x <= xEnd; x++) {
+        if (binary[y * width + x] === 1) {
+          inkPixels++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (inkPixels < 14) return null;
+    const w = maxX - minX + 1;
+    const h = maxY - minY + 1;
+
+    if (w > h * 2.2) return 'extend_arrow';
+    if (w > h * 1.4 && h > 10) return 'group_slur';
+    if (h >= 20) return 'long_plain';
+    return 'short_plain';
+  }
+
+  init();
+</script>
+</body>
+</html>
